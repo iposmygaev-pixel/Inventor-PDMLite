@@ -18,6 +18,7 @@
       "src\\PdmLite.UI.Shared\\PdmLite.UI.Shared.csproj",
       "tests\\PdmLite.Core.Tests\\PdmLite.Core.Tests.csproj",
       "tests\\PdmLite.Library.Tests\\PdmLite.Library.Tests.csproj",
+      "tools\\BomProbe\\BomProbe.csproj",
       "tools\\CollectComponents\\CollectComponents.csproj",
       "tools\\PdmLite.Data.Design\\PdmLite.Data.Design.csproj",
       "tools\\ShortenNames\\ShortenNames.csproj"

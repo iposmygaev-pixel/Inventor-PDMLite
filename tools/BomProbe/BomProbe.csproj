@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Шаг П0 из docs/PRODUCTS.md: пробное чтение спецификации (BOM) сборки через Apprentice.
+    Ничего не сохраняет и не меняет: только пишет отчёт о том, что удалось прочитать.
+    Apprentice — через позднее связывание (dynamic), как в CollectComponents: сборка Inventor API не нужна.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>BomProbe</AssemblyName>
+    <RootNamespace>BomProbe</RootNamespace>
+    <Description>Пробное чтение BOM сборки Inventor через Apprentice (шаг П0, docs/PRODUCTS.md).</Description>
+  </PropertyGroup>
+
+</Project>
