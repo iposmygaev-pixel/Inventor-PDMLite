@@ -136,7 +136,7 @@ internal sealed class Relinker(IDocumentLinks links, Action<string> log)
         if (problems.Count > 0)
             throw new InvalidOperationException(string.Join(Environment.NewLine, problems));
 
-        var backup = Path.Combine(BackupRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        var backup = Path.Combine(BackupRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(backup);
         WriteJournal(backup, root, changes, plan.Parents, relinkOnly);
 

@@ -12,7 +12,7 @@ public sealed class DocumentBackupSet
     public DocumentBackupSet(string root, string documentName, TimeProvider? clock = null)
     {
         _documentName = documentName;
-        Folder = Path.Combine(root, $"{(clock ?? TimeProvider.System).GetLocalNow():yyyyMMdd-HHmmss}_{Guid.NewGuid():N}");
+        Folder = Path.Combine(root, $"{(clock ?? TimeProvider.System).GetLocalNow().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{Guid.NewGuid():N}");
         Directory.CreateDirectory(Folder);
     }
     public string Copy(string path)

@@ -86,9 +86,22 @@ public sealed class PropertyHostClient(TextReader input, TextWriter output)
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(timeout);
             string? line;
+            // Чтение стандартного вывода процесса синхронное: токен может его не прервать. Поэтому ждём
+            // ответ или срабатывание токена — что раньше; незавершённое чтение больше не используется.
+            var read = input.ReadLineAsync(limit.Token).AsTask();
+            var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using (limit.Token.Register(() => stop.TrySetResult()))
+                await Task.WhenAny(read, stop.Task).ConfigureAwait(false);
+            if (!read.IsCompleted)
+            {
+                _broken = true; // запрос ушёл, ответ придёт позже — порядок ответов сбит
+                _ = read.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                ct.ThrowIfCancellationRequested();
+                throw new TimeoutException($"Процесс свойств не ответил за {timeout.TotalSeconds:0} с.");
+            }
             try
             {
-                line = await input.ReadLineAsync(limit.Token).ConfigureAwait(false);
+                line = await read.ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {

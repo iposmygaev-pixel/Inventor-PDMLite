@@ -10,7 +10,7 @@ internal static class Program
 {
     internal static string LogPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PdmLite", "logs",
-        $"shorten-names-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+        $"shorten-names-{DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.log");
 
     [STAThread]
     private static void Main(string[] args)

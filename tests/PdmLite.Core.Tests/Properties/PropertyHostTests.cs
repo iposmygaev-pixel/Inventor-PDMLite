@@ -47,6 +47,37 @@ public class PropertyHostTests
         return (new PropertyHostClient(new StreamReader(responsesIn), toServer), server, store, toServer);
     }
 
+    /// <summary>Чтение, которое не реагирует на отмену (как синхронный поток вывода процесса).</summary>
+    private sealed class DeafReader : TextReader
+    {
+        private readonly TaskCompletionSource<string?> _never = new();
+        public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken) => new(_never.Task);
+    }
+
+    [Fact]
+    public async Task Timeout_FiresEvenIfReadIgnoresCancellation()
+    {
+        var client = new PropertyHostClient(new DeafReader(), new StringWriter());
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var send = client.SendAsync(new PropertyHostRequest("read", "a.ipt"), TimeSpan.FromMilliseconds(200));
+        Assert.Same(send, await Task.WhenAny(send, Task.Delay(TimeSpan.FromSeconds(10))));
+        await Assert.ThrowsAsync<TimeoutException>(() => send);
+        Assert.True(client.IsBroken);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task UserCancel_StopsWaitingEvenIfReadIgnoresCancellation()
+    {
+        var client = new PropertyHostClient(new DeafReader(), new StringWriter());
+        using var cancel = new CancellationTokenSource();
+        var send = client.SendAsync(new PropertyHostRequest("read", "a.ipt"), TimeSpan.FromMinutes(5), cancel.Token);
+        cancel.CancelAfter(100);
+        Assert.Same(send, await Task.WhenAny(send, Task.Delay(TimeSpan.FromSeconds(10))));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send);
+        Assert.True(client.IsBroken);
+    }
+
     [Fact]
     public async Task Read_Write_Replace_AndErrors()
     {

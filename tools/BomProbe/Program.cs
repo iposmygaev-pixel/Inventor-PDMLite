@@ -26,7 +26,7 @@ internal static class Program
 
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PdmLite", "logs");
         Directory.CreateDirectory(folder);
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var reportPath = Path.Combine(folder, $"bom-probe-{stamp}.txt");
         var report = new Report();
         report.Line($"PdmLite BomProbe (шаг П0), {DateTime.Now:yyyy-MM-dd HH:mm:ss}, Windows {Environment.OSVersion.Version}");

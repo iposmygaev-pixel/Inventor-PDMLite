@@ -14,7 +14,7 @@ internal static class Program
     /// <summary>Журнал: всё, что видно в окне, — ещё и в файл (чтобы прислать при проблеме).</summary>
     internal static string LogPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PdmLite", "logs",
-        $"collect-components-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+        $"collect-components-{DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.log");
 
     [STAThread] // буфер обмена, окна выбора папок и Apprentice — в однопоточном апартаменте
     private static int Main(string[] args)
