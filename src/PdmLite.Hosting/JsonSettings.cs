@@ -61,16 +61,27 @@ public sealed class JsonSettings<T> where T : class, new()
             using var gate = SettingsTransaction.IsGrouped(_path) ? SettingsTransaction.Enter(Path.GetDirectoryName(_path)!) : null;
             if (gate is not null) SettingsTransaction.Recover(Path.GetDirectoryName(_path)!);
             if (!File.Exists(_path)) return new T();
-            T? value;
+            byte[] content;
             using (var stream = AtomicFile.OpenRead(_path))
-                value = JsonSerializer.Deserialize<T>(stream, JsonSettings.Options);
-            if (value is not null) return value;
-            return Damaged(new JsonException("Файл настроек содержит null вместо объекта."));
-        }
-        catch (JsonException ex)
-        {
+            using (var buffer = new MemoryStream())
+            {
+                stream.CopyTo(buffer);
+                content = buffer.ToArray();
+            }
             // Повреждённый файл настроек не должен мешать запуску, но и пропадать молча не должен.
-            return Damaged(ex);
+            // Копия делается из тех же прочитанных байтов и под той же блокировкой группы настроек.
+            try
+            {
+                // Чтение из байтов, в отличие от потока, не пропускает метку UTF-8 (её оставляет, например, Блокнот).
+                var json = content.AsSpan();
+                if (json.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF])) json = json[3..];
+                return JsonSerializer.Deserialize<T>(json, JsonSettings.Options)
+                       ?? Damaged(content, new JsonException("Файл настроек содержит null вместо объекта."));
+            }
+            catch (JsonException ex)
+            {
+                return Damaged(content, ex);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -81,11 +92,11 @@ public sealed class JsonSettings<T> where T : class, new()
         }
     }
 
-    private T Damaged(JsonException error)
+    private T Damaged(byte[] content, JsonException error)
     {
         try
         {
-            DamagedCopyPath = JsonSettings.KeepDamagedCopy(_path);
+            DamagedCopyPath = JsonSettings.KeepDamagedCopy(_path, content);
             LoadProblem = $"Файл настроек {_path} повреждён ({error.Message}). Используются значения по умолчанию; " +
                           $"прежний файл сохранён: {DamagedCopyPath}.";
             _logger?.LogWarning(error, "Файл настроек {Path} повреждён, копия сохранена в {Copy}; используются значения по умолчанию",
@@ -105,14 +116,13 @@ public sealed class JsonSettings<T> where T : class, new()
 public static class JsonSettings
 {
     /// <summary>
-    /// Копирует повреждённый файл настроек рядом: <c>{файл}.damaged-{время}.bak</c>. Если такая же копия
+    /// Сохраняет прочитанное содержимое повреждённого файла настроек рядом: <c>{файл}.damaged-{время}.bak</c>. Если такая же копия
     /// уже есть (например, при повторной загрузке того же файла), новая не создаётся. Возвращает путь копии.
     /// </summary>
-    internal static string KeepDamagedCopy(string path)
+    internal static string KeepDamagedCopy(string path, byte[] content)
     {
         var folder = Path.GetDirectoryName(path)!;
         var prefix = Path.GetFileName(path) + ".damaged-";
-        var content = File.ReadAllBytes(path);
         foreach (var existing in Directory.EnumerateFiles(folder, prefix + "*.bak"))
         {
             try

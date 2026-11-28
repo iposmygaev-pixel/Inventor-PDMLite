@@ -98,7 +98,7 @@ public class RestoreRollbackTests
         var error = new LibraryRestoreException(original, [moveError, returnError], "root", "previous", "failed", "before.zip");
         Assert.False(error.RollbackCompleted);
         Assert.Same(original, error.RestoreError);
-        Assert.Equal([original, moveError, returnError], Assert.IsType<AggregateException>(error.InnerException).InnerExceptions);
+        Assert.Equal(new Exception[] { original, moveError, returnError }, Assert.IsType<AggregateException>(error.InnerException).InnerExceptions);
         foreach (var text in new[] { "database failed", "move failed", "return denied", "root", "previous", "failed", "before.zip" })
             Assert.Contains(text, error.Message);
         Assert.DoesNotContain("Библиотека не изменена", error.Message);

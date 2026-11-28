@@ -131,8 +131,9 @@ internal static class Safe
         if (count < 0) { report.Line($"⚠ {what}: Count не прочитан ({countError})", indent); yield break; }
         for (var i = 1; i <= count; i++)
         {
-            var item = Value(() => items[i], out var indexError) ?? Value(() => items.Item(i), out var itemError);
-            if (item is null) { report.Line($"⚠ {what}[{i}] не прочитан ({indexError})", indent); continue; }
+            string? itemError = null;
+            var item = Value(() => items[i], out var indexError) ?? Value(() => items.Item(i), out itemError);
+            if (item is null) { report.Line($"⚠ {what}[{i}] не прочитан: индексатор — {indexError}; Item(i) — {itemError}", indent); continue; }
             yield return item;
         }
     }
@@ -168,6 +169,9 @@ internal static class Names
     private static string Name(Dictionary<int, string> names, object? value) =>
         Int(value) is { } number ? (names.TryGetValue(number, out var name) ? $"{name} ({number})" : $"? ({number})") : $"? ({value ?? "null"})";
 
+    /// <summary>kDefaultBOMStructure: у вхождения — «как у компонента».</summary>
+    public const int Default = 51969;
+    public const int PartsOnlyView = 62467;
     public const int Phantom = 51971, Reference = 51972, Purchased = 51973, Inseparable = 51974;
     public const int AssemblyDocument = 12291;
 }
@@ -235,14 +239,21 @@ internal static class Probe
         {
             dynamic view = viewObject;
             var type = Names.Int(Safe.Value(() => view.ViewType, out _));
+            var name = Safe.Text(() => view.Name);
             report.Line();
-            report.Line($"Вид «{Safe.Text(() => view.Name)}», тип {Names.ViewType(type)}", 1);
+            report.Line($"Вид «{name}», тип {Names.ViewType(type)}", 1);
             var rows = Safe.Value(() => view.BOMRows, out var rowsError);
             if (rows is null) { report.Line($"⚠ BOMRows: {rowsError}", 2); continue; }
             var totals = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             var printed = 0;
             Rows(rows, report, 2, totals, ref printed);
-            if (type == 62467) partsOnly = totals;
+            // Номер типа вида взят из документации и может отличаться: узнаём вид и по названию.
+            if (type == Names.PartsOnlyView || name.Contains("Только", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("Parts Only", StringComparison.OrdinalIgnoreCase))
+            {
+                partsOnly = totals;
+                report.Line($"→ этот вид используется для сравнения в разделе 5", 2);
+            }
         }
         return partsOnly;
     }
@@ -368,7 +379,8 @@ internal static class Occurrences
             var definitionBom = definition is null ? null : Names.Int(Safe.Value(() => ((dynamic)definition).BOMStructure, out _));
             var suppressed = Safe.Value(() => occurrence.Suppressed, out _) as bool? == true;
             var excluded = Safe.Value(() => occurrence.Excluded, out _) as bool? == true;
-            var bom = occurrenceBom ?? definitionBom;
+            // «По умолчанию» у вхождения означает «как у компонента» — тогда решает тип BOM компонента.
+            var bom = occurrenceBom is null or Names.Default ? definitionBom : occurrenceBom;
             report.Line($"{Safe.Text(() => occurrence.Name)} | тип BOM вхождения {Names.BomStructure(occurrenceBom)}, " +
                         $"компонента {Names.BomStructure(definitionBom)} | подавлено {suppressed} | исключено {excluded} | " +
                         $"{Names.DocumentType(type)} | {Path.GetFileName(file)}", indent);

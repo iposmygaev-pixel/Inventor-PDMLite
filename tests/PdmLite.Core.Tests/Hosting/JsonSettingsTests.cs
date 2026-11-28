@@ -77,6 +77,16 @@ public sealed class JsonSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Settings_FileWithUtf8BomIsReadNormally()
+    {
+        File.WriteAllText(Path.Combine(_root, "settings.json"), "{\"Value\": \"с меткой\"}", new System.Text.UTF8Encoding(true));
+        var settings = new JsonSettings<Settings>("settings", _root);
+        Assert.Equal("с меткой", settings.Value.Value);
+        Assert.Null(settings.LoadProblem);
+        Assert.Single(Directory.GetFiles(_root));
+    }
+
+    [Fact]
     public void Settings_ValidOrMissingFileHasNoProblemAndNoCopy()
     {
         var missing = new JsonSettings<Settings>("settings", _root);

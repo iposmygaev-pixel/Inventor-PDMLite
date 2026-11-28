@@ -29,13 +29,15 @@ public sealed record ProjectHealthRow(ProjectHealthIssue Issue, string Root)
         "Ненайденная ссылка" => "Не найден: " + FileName(Details),
         "Ссылка по другому пути" => "Найден: " + FileName(Details.Split('→')[^1].Trim()),
         "Одинаковое имя файла" or "Повтор обозначения" =>
-            $"Совпадение с другими документами: {Details.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Length}",
+            $"Совпадение с другими документами: {Details.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries).Length}",
         "Неиспользуемые детали" or "Неиспользуемые сборки" => "Нет ссылок из документов проекта",
         "Поиск неиспользуемых не завершён" => "Сначала исправьте ошибки чтения",
         "Не прочитан" => "Не удалось прочитать документ",
         "Проверка ссылки" => "Не удалось проверить ссылку",
-        _ => Details.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "",
+        _ => Details.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "",
     };
+
+    private static readonly char[] LineBreaks = ['\r', '\n'];
 
     public bool Matches(string search, string? severity, string? category) =>
         (severity is null || Severity == severity) && (category is null || Category == category)

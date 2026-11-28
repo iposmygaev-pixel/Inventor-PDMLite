@@ -119,7 +119,7 @@ public sealed class LinkCompatibilityTests
         var command = reveal ? LinkProtocol.Requests.RevealDocument : LinkProtocol.Requests.OpenProject;
         server.Handle(command, (_, _) => { calls.Enqueue(command); return Task.FromResult<object?>(null); }); server.Start();
         Assert.True(await ExplorerInstanceForwarder.ForwardAsync(new("project.ipj", reveal ? "part.ipt" : null), endpoint, connectTimeout: ConnectTimeout));
-        Assert.Equal(["ping", command], calls);
+        Assert.Equal(new[] { "ping", command }, calls);
     }
 
     [Fact]
