@@ -10,4 +10,8 @@
     <ProjectReference Include="..\PdmLite.Data\PdmLite.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PdmLite.Library.Tests" />
+  </ItemGroup>
+
 </Project>

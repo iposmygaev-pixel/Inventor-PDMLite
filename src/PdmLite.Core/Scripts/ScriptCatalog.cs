@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using PdmLite.Core.IO;
 using PdmLite.Core.Naming;
 
 namespace PdmLite.Core.Scripts;
@@ -127,7 +128,10 @@ public static class ScriptCatalog
             .Select(f => System.IO.Path.GetRelativePath(bundled, f).Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (relative, hash) in installed.Where(i => !shippedNow.Contains(i.Key)).ToList())
         {
-            var target = System.IO.Path.Combine(folder, relative);
+            // Путь из учётного файла — только внутри папки утилит: испорченный учёт не должен удалять чужие файлы.
+            string target;
+            try { target = ContainedPath.Resolve(folder, relative); }
+            catch (ArgumentException) { installed.Remove(relative); continue; }
             if (File.Exists(target) && Hash(target) == hash)
             {
                 File.SetAttributes(target, FileAttributes.Normal);

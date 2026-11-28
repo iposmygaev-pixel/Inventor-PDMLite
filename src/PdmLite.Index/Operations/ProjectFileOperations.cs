@@ -403,9 +403,7 @@ public sealed class ProjectFileOperations(
         {
             try
             {
-                var temp = move.From + ".pdmlite-rename";
-                File.Move(move.From, temp);
-                File.Move(temp, move.To);
+                RenameCaseOnly(move.From, move.To, File.Move);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -533,9 +531,7 @@ public sealed class ProjectFileOperations(
                 return;
             if (folder.IsCaseOnly)
             {
-                var temp = folder.From + ".pdmlite-rename";
-                Directory.Move(folder.From, temp);
-                Directory.Move(temp, folder.To);
+                RenameCaseOnly(folder.From, folder.To, Directory.Move);
                 return;
             }
             Directory.CreateDirectory(folder.To);
@@ -555,6 +551,33 @@ public sealed class ProjectFileOperations(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             warnings.Add($"Папка «{Path.GetFileName(folder.From)}»: не всё перенесено ({ex.Message}).");
+        }
+    }
+
+    /// <summary>
+    /// Смена только регистра букв — через временное имя (иначе Windows считает имя тем же). Если второй шаг
+    /// не удался, файл или папка возвращается под прежнее имя; не удалось и это — ошибка называет временное имя.
+    /// </summary>
+    internal static void RenameCaseOnly(string from, string to, Action<string, string> move)
+    {
+        var temp = from + ".pdmlite-rename-" + Guid.NewGuid().ToString("N");
+        move(from, temp);
+        try
+        {
+            move(temp, to);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                move(temp, from);
+            }
+            catch (Exception back) when (back is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException($"{ex.Message} Вернуть прежнее имя не удалось ({back.Message}): сейчас это {temp}.",
+                    new AggregateException(ex, back));
+            }
+            throw;
         }
     }
 

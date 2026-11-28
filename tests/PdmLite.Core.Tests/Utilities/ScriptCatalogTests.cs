@@ -93,6 +93,27 @@ public sealed class ScriptCatalogTests : IDisposable
     }
 
     [Fact]
+    public void Seed_ManifestPathOutsideFolder_DoesNotDeleteFile()
+    {
+        var bundled = Path.Combine(_root, "bundled");
+        var folder = Path.Combine(_root, "Scripts");
+        Add("bundled/tool.cmd", "утилита");
+        var outside = Add("outside.txt", "чужой файл");
+        ScriptCatalog.Seed(folder, bundled);
+
+        // Испорченный учёт: «поставлялся» файл вне папки утилит, с верной контрольной суммой.
+        var manifest = Path.Combine(folder, ".bundled.json");
+        File.SetAttributes(manifest, FileAttributes.Normal);
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(outside)));
+        File.WriteAllText(manifest, System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["../outside.txt"] = hash }));
+
+        ScriptCatalog.Seed(folder, bundled);
+
+        Assert.True(File.Exists(outside));
+        Assert.DoesNotContain("outside", File.ReadAllText(manifest));
+    }
+
+    [Fact]
     public void Seed_RemovesNoLongerShipped_IfUnchanged()
     {
         var bundled = Path.Combine(_root, "bundled");
